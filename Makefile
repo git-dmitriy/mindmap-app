@@ -17,5 +17,4 @@ lint: ## Run linters
 	cd backend && uv run ruff check .
 
 migrate: ## Apply database migrations
-	@echo "Migrations will be added in iteration 2"
-	@exit 1
+	cd backend && uv run alembic upgrade head

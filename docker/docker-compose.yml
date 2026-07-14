@@ -1,5 +1,19 @@
-# Dev environment — services will be added in later iterations.
-# Iteration 2: db (PostgreSQL)
-# Iteration 9: api, web (full dev stack)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mindmap
+      POSTGRES_PASSWORD: mindmap
+      POSTGRES_DB: mindmap
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mindmap -d mindmap"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-services: {}
+volumes:
+  pgdata:

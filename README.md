@@ -38,14 +38,14 @@ mindmap-app/
 
 ## API
 
-Once the backend is running (iteration 1+):
+Once the backend is running:
 
 - Swagger UI: http://localhost:8000/docs
 - Health check: http://localhost:8000/api/v1/health
 
 ## Frontend
 
-Once the frontend is running (iteration 5+):
+Once the frontend is running:
 
 - App: http://localhost:5173
 

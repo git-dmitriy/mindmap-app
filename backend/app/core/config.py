@@ -1,19 +1,20 @@
 from functools import lru_cache
+from typing import Annotated
 
 from pydantic import field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(".env", "../.env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
 
     app_env: str = "development"
-    api_cors_origins: list[str] = ["http://localhost:5173"]
-    database_url: str = "postgresql+asyncpg://mindmap:mindmap@localhost:5432/mindmap"
+    api_cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
+    database_url: str = "postgresql+asyncpg://mindmap:mindmap@localhost:5433/mindmap"
 
     @field_validator("api_cors_origins", mode="before")
     @classmethod
