@@ -1,0 +1,5 @@
+# Dev environment — services will be added in later iterations.
+# Iteration 2: db (PostgreSQL)
+# Iteration 9: api, web (full dev stack)
+
+services: {}
