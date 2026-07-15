@@ -14,10 +14,13 @@
     let edges = $state<Edge[]>([]);
     let loading = $state(true);
     let error = $state('');
+    let isDirty = $state(false);
+    let newNodeOffset = $state(0);
 
     async function loadEditor(id: string) {
         loading = true;
         error = '';
+        isDirty = false;
 
         try {
             const [mapData, graph] = await Promise.all([getMap(id), getGraph(id)]);
@@ -34,6 +37,24 @@
         }
     }
 
+    function addNode() {
+        newNodeOffset += 40;
+        nodes = [
+            ...nodes,
+            {
+                id: `node-${crypto.randomUUID()}`,
+                type: 'mindmap',
+                position: {x: 100 + newNodeOffset, y: 100 + newNodeOffset},
+                data: {label: 'New node'},
+            },
+        ];
+        isDirty = true;
+    }
+
+    function markDirty() {
+        isDirty = true;
+    }
+
     onMount(() => {
         const id = $page.params.id;
         if (id) {
@@ -43,8 +64,6 @@
 </script>
 
 <main class="editor-page">
-    <p><a href={resolve('/')}>← Back to maps</a></p>
-
     {#if loading}
         <p class="muted">Loading...</p>
     {:else if error}
@@ -59,14 +78,22 @@
             Retry
         </button>
     {:else if map}
-        <h2>{map.title}</h2>
+        <div class="toolbar">
+            <a href={resolve('/')}>← Back</a>
+            <h2>{map.title}</h2>
+            <button type="button" onclick={addNode}>+ Node</button>
+            <button type="button" disabled title="Saving comes in the next step">Save</button>
+            {#if isDirty}
+                <span class="muted">Unsaved changes</span>
+            {/if}
+        </div>
 
         {#if nodes.length === 0}
-            <p class="muted">This map has no nodes yet.</p>
+            <p class="muted">No nodes yet. Use + Node to add one.</p>
         {/if}
 
         <div class="canvas-shell">
-            <MindMapCanvas {nodes} {edges}/>
+            <MindMapCanvas bind:nodes bind:edges ondirty={markDirty}/>
         </div>
     {/if}
 </main>
@@ -74,11 +101,25 @@
 <style>
     .editor-page {
         max-width: none;
+        padding: 1.5rem;
+    }
+
+    .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+
+    .toolbar h2 {
+        margin: 0;
+        margin-right: auto;
+        font-size: 1.25rem;
     }
 
     .canvas-shell {
         height: 70vh;
-        margin-top: 1rem;
         border: 1px solid #ddd;
         border-radius: 6px;
         overflow: hidden;

@@ -1,12 +1,58 @@
 <script lang="ts">
-    import {Handle, Position, type NodeProps} from '@xyflow/svelte';
+    import {getContext} from 'svelte';
+    import {Handle, Position, useSvelteFlow, type NodeProps} from '@xyflow/svelte';
 
-    let {data}: NodeProps = $props();
+    let {id, data}: NodeProps = $props();
+
+    const {updateNodeData} = useSvelteFlow();
+    const editor = getContext<{ markDirty: () => void }>('mindmap-editor');
+
+    let editing = $state(false);
+    let draft = $state('');
+
+    function startEdit() {
+        draft = String(data.label ?? '');
+        editing = true;
+    }
+
+    function saveLabel() {
+        const label = draft.trim() || 'New node';
+        updateNodeData(id, {label});
+        editing = false;
+        editor?.markDirty();
+    }
+
+    function cancelEdit() {
+        editing = false;
+    }
+
+    function handleKeydown(event: KeyboardEvent) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            saveLabel();
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            cancelEdit();
+        }
+    }
 </script>
 
 <div class="mindmap-node">
     <Handle type="target" position={Position.Top}/>
-    <span>{data.label}</span>
+    {#if editing}
+        <input
+                class="nodrag nopan"
+                type="text"
+                bind:value={draft}
+                onblur={saveLabel}
+                onkeydown={handleKeydown}
+        />
+    {:else}
+        <button class="label" type="button" onclick={startEdit}>
+            {data.label}
+        </button>
+    {/if}
     <Handle type="source" position={Position.Bottom}/>
 </div>
 
@@ -17,6 +63,22 @@
         border: 1px solid #bbb;
         border-radius: 6px;
         background: #fff;
+        text-align: center;
+    }
+
+    .label {
+        border: none;
+        background: transparent;
+        padding: 0;
+        width: 100%;
+        cursor: text;
+    }
+
+    input {
+        width: 100%;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 0.15rem 0.35rem;
         text-align: center;
     }
 </style>

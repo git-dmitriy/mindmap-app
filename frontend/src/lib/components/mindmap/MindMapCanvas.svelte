@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {setContext} from 'svelte';
     import {Background, Controls, SvelteFlow, type Edge, type Node} from '@xyflow/svelte';
     import '@xyflow/svelte/dist/style.css';
     import MindMapNode from './MindMapNode.svelte';
@@ -6,22 +7,33 @@
     type Props = {
         nodes: Node[];
         edges: Edge[];
+        ondirty?: () => void;
     };
 
-    let {nodes, edges}: Props = $props();
+    let {nodes = $bindable(), edges = $bindable(), ondirty}: Props = $props();
 
     const nodeTypes = {mindmap: MindMapNode};
+
+    setContext('mindmap-editor', {
+        markDirty: () => ondirty?.(),
+    });
+
+    function markDirty() {
+        ondirty?.();
+    }
 </script>
 
 <div class="canvas">
     <SvelteFlow
-            {nodes}
-            {edges}
+            bind:nodes
+            bind:edges
             {nodeTypes}
             fitView
-            nodesDraggable={false}
+            nodesDraggable={true}
             nodesConnectable={false}
-            elementsSelectable={false}
+            elementsSelectable={true}
+            onnodedragstop={markDirty}
+            ondelete={markDirty}
     >
         <Background/>
         <Controls/>
