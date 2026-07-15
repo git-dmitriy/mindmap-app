@@ -1,14 +1,19 @@
-FROM node:22-alpine
+FROM node:22-alpine AS build
 
-WORKDIR /app
+WORKDIR /app/frontend
 
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
-COPY . .
+COPY frontend/ ./
+ENV VITE_API_BASE_URL=/api/v1
+RUN pnpm build
 
-EXPOSE 5173
+FROM nginx:alpine AS serve
 
-CMD ["pnpm", "dev", "--host"]
+COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/frontend/build /usr/share/nginx/html
+
+EXPOSE 80

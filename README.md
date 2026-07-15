@@ -5,56 +5,60 @@ Mindmap editor with a FastAPI backend and SvelteKit + Svelte Flow frontend.
 ## Requirements
 
 - [Docker](https://docs.docker.com/get-docker/) and Docker Compose
-- [Make](https://www.gnu.org/software/make/) (optional, for convenience)
+- [Make](https://www.gnu.org/software/make/) (optional)
 
-For local development without Docker (later iterations):
+For local development without Docker:
 
-- [uv](https://docs.astral.sh/uv/) (Python package manager)
-- [pnpm](https://pnpm.io/) (Node package manager)
+- [uv](https://docs.astral.sh/uv/)
+- [pnpm](https://pnpm.io/)
 
 ## Quick Start
 
 ```bash
-# Copy environment variables
 cp .env.example .env
-
-# Start dev environment (services will be added in later iterations)
 make dev
+```
+
+- App: http://localhost:5173
+- API docs: http://localhost:8000/docs
+- Postgres on host port `5433` (avoids conflict with a local PostgreSQL on `5432`)
+
+## Production-like
+
+```bash
+make prod
+```
+
+- App: http://localhost (nginx serves frontend and proxies `/api` to the backend)
+
+## Commands
+
+```bash
+make dev      # db + api + web with hot reload
+make prod     # production compose on port 80
+make migrate  # run alembic in the api container
+make test
+make lint
 ```
 
 ## Project Structure
 
 ```
 mindmap-app/
-├── backend/          # FastAPI application
-│   ├── app/          # Application code
-│   └── tests/        # Backend tests
-├── frontend/         # SvelteKit application
-├── docker/           # Docker Compose files
-├── scripts/          # Helper scripts
-├── Makefile          # Common commands
-└── .env.example      # Environment template
+├── backend/
+├── frontend/
+├── docker/
+├── scripts/
+└── Makefile
 ```
 
-## API
-
-Once the backend is running:
-
-- Swagger UI: http://localhost:8000/docs
-- Health check: http://localhost:8000/api/v1/health
-
-## Frontend
-
-Once the frontend is running:
-
-- App: http://localhost:5173
-
-## Backend (local)
+## Local run (without Docker)
 
 ```bash
-cd backend
-uv sync --extra dev
+# backend
+cd backend && uv sync --extra dev
 uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+# frontend
+cd frontend && pnpm install && pnpm dev
 ```
-
-
