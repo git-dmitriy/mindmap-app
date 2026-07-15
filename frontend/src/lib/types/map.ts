@@ -3,7 +3,7 @@ export interface Position {
     y: number;
 }
 
-export interface NodeData {
+export interface NodeData extends Record<string, unknown> {
     label: string;
 }
 
