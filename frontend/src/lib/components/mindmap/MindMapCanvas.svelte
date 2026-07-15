@@ -1,6 +1,13 @@
 <script lang="ts">
     import {setContext} from 'svelte';
-    import {Background, Controls, SvelteFlow, type Edge, type Node} from '@xyflow/svelte';
+    import {
+        Background,
+        Controls,
+        SvelteFlow,
+        type Connection,
+        type Edge,
+        type Node,
+    } from '@xyflow/svelte';
     import '@xyflow/svelte/dist/style.css';
     import MindMapNode from './MindMapNode.svelte';
 
@@ -21,6 +28,18 @@
     function markDirty() {
         ondirty?.();
     }
+
+    function handleConnect(connection: Connection) {
+        edges = [
+            ...edges,
+            {
+                id: `edge-${crypto.randomUUID()}`,
+                source: connection.source,
+                target: connection.target,
+            },
+        ];
+        markDirty();
+    }
 </script>
 
 <div class="canvas">
@@ -30,8 +49,9 @@
             {nodeTypes}
             fitView
             nodesDraggable={true}
-            nodesConnectable={false}
+            nodesConnectable={true}
             elementsSelectable={true}
+            onconnect={handleConnect}
             onnodedragstop={markDirty}
             ondelete={markDirty}
     >

@@ -1,13 +1,17 @@
 <script lang="ts">
-    import {onMount} from 'svelte';
+    import {beforeNavigate} from '$app/navigation';
     import {page} from '$app/stores';
     import {resolve} from '$app/paths';
+    import {onMount} from 'svelte';
     import {ApiError} from '$lib/api/client';
-    import {getGraph} from '$lib/api/graph';
+    import {getGraph, saveGraph} from '$lib/api/graph';
     import {getMap} from '$lib/api/maps';
     import MindMapCanvas from '$lib/components/mindmap/MindMapCanvas.svelte';
+    import {debounce} from '$lib/utils/debounce';
     import type {Edge, Node} from '@xyflow/svelte';
-    import type {MapRead} from '$lib/types/map';
+    import type {GraphData, MapRead} from '$lib/types/map';
+
+    type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
 
     let map = $state<MapRead | null>(null);
     let nodes = $state<Node[]>([]);
@@ -15,12 +19,34 @@
     let loading = $state(true);
     let error = $state('');
     let isDirty = $state(false);
+    let saveStatus = $state<SaveStatus>('saved');
     let newNodeOffset = $state(0);
+
+    const scheduleSave = debounce(() => {
+        void persistGraph();
+    }, 500);
+
+    function toGraphData(): GraphData {
+        return {
+            nodes: nodes.map((node) => ({
+                id: node.id,
+                type: 'mindmap',
+                position: node.position,
+                data: {label: String(node.data?.label ?? 'New node')},
+            })),
+            edges: edges.map((edge) => ({
+                id: edge.id,
+                source: edge.source,
+                target: edge.target,
+            })),
+        };
+    }
 
     async function loadEditor(id: string) {
         loading = true;
         error = '';
         isDirty = false;
+        saveStatus = 'saved';
 
         try {
             const [mapData, graph] = await Promise.all([getMap(id), getGraph(id)]);
@@ -37,6 +63,30 @@
         }
     }
 
+    async function persistGraph() {
+        const id = $page.params.id;
+        if (!id || !isDirty) {
+            return;
+        }
+
+        saveStatus = 'saving';
+
+        try {
+            await saveGraph(id, toGraphData());
+            isDirty = false;
+            saveStatus = 'saved';
+        } catch {
+            isDirty = true;
+            saveStatus = 'error';
+        }
+    }
+
+    function markDirty() {
+        isDirty = true;
+        saveStatus = 'unsaved';
+        scheduleSave();
+    }
+
     function addNode() {
         newNodeOffset += 40;
         nodes = [
@@ -48,12 +98,14 @@
                 data: {label: 'New node'},
             },
         ];
-        isDirty = true;
+        markDirty();
     }
 
-    function markDirty() {
-        isDirty = true;
-    }
+    beforeNavigate((nav) => {
+        if (isDirty && !confirm('You have unsaved changes. Leave anyway?')) {
+            nav.cancel();
+        }
+    });
 
     onMount(() => {
         const id = $page.params.id;
@@ -82,8 +134,16 @@
             <a href={resolve('/')}>← Back</a>
             <h2>{map.title}</h2>
             <button type="button" onclick={addNode}>+ Node</button>
-            <button type="button" disabled title="Saving comes in the next step">Save</button>
-            {#if isDirty}
+            <button type="button" disabled={!isDirty} onclick={() => persistGraph()}>Save</button>
+
+            {#if saveStatus === 'saved'}
+                <span class="saved">Saved</span>
+            {:else if saveStatus === 'saving'}
+                <span class="muted">Saving...</span>
+            {:else if saveStatus === 'error'}
+                <span class="error">Error saving</span>
+                <button type="button" onclick={() => persistGraph()}>Retry</button>
+            {:else if isDirty}
                 <span class="muted">Unsaved changes</span>
             {/if}
         </div>
@@ -116,6 +176,10 @@
         margin: 0;
         margin-right: auto;
         font-size: 1.25rem;
+    }
+
+    .saved {
+        color: #1a7f37;
     }
 
     .canvas-shell {
