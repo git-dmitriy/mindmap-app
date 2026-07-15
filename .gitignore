@@ -16,7 +16,11 @@ node_modules/
 frontend/build/
 frontend/dist/
 
+# Generated
+openapi.json
+
 # Environment
+.env
 backend/.env
 .env.local
 .env.*.local

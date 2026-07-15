@@ -37,8 +37,10 @@ make prod
 make dev      # db + api + web with hot reload
 make prod     # production compose on port 80
 make migrate  # run alembic in the api container
-make test
+make test     # backend tests
+make check    # backend tests + frontend typecheck
 make lint
+make gen-api  # regenerate frontend/src/lib/api/schema.d.ts
 ```
 
 ## Project Structure
