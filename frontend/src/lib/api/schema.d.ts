@@ -173,6 +173,8 @@ export interface components {
         NodeData: {
             /** Label */
             label: string;
+            /** Color */
+            color?: string | null;
         };
         /** Position */
         Position: {

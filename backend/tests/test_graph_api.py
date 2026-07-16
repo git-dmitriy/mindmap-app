@@ -117,6 +117,26 @@ async def test_save_graph_updates_map_timestamp(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_save_graph_with_node_color(client: AsyncClient) -> None:
+    map_id = await create_map(client)
+    colored_graph = {
+        **SAMPLE_GRAPH,
+        "nodes": [
+            {
+                **SAMPLE_GRAPH["nodes"][0],
+                "data": {"label": "root", "color": "#ffcc00"},
+            },
+            SAMPLE_GRAPH["nodes"][1],
+        ],
+    }
+
+    response = await client.put(f"/api/v1/maps/{map_id}/graph", json=colored_graph)
+
+    assert response.status_code == 200
+    assert response.json()["nodes"][0]["data"]["color"] == "#ffcc00"
+
+
+@pytest.mark.asyncio
 async def test_get_graph_map_not_found(client: AsyncClient) -> None:
     response = await client.get(f"/api/v1/maps/{uuid4()}/graph")
 

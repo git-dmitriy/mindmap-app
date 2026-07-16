@@ -12,7 +12,13 @@
     let error = $state('');
     let editingId = $state<string | null>(null);
     let editTitle = $state('');
+    let skipBlurSave = false;
     let pendingDelete = $state<{ id: string; title: string } | null>(null);
+
+    function focusRenameInput(input: HTMLInputElement) {
+        input.focus();
+        input.select();
+    }
 
     async function loadMaps() {
         loading = true;
@@ -49,24 +55,50 @@
     }
 
     async function saveRename(id: string) {
+        if (editingId !== id) {
+            return;
+        }
+
+        const current = maps.find((map) => map.id === id);
         const title = editTitle.trim() || 'Untitled';
+
+        editingId = null;
+        editTitle = '';
+
+        if (current?.title === title) {
+            return;
+        }
+
         error = '';
 
         try {
             const updated = await updateMap(id, title);
             maps = maps.map((map) => (map.id === id ? {...map, ...updated} : map));
-            cancelRename();
         } catch (err) {
+            editingId = id;
+            editTitle = title;
             error = err instanceof ApiError ? err.message : 'Failed to rename map';
         }
+    }
+
+    function handleRenameBlur(id: string) {
+        if (skipBlurSave) {
+            skipBlurSave = false;
+            return;
+        }
+
+        void saveRename(id);
     }
 
     function handleRenameKeydown(event: KeyboardEvent, id: string) {
         if (event.key === 'Enter') {
             event.preventDefault();
+            skipBlurSave = true;
             void saveRename(id);
         }
         if (event.key === 'Escape') {
+            event.preventDefault();
+            skipBlurSave = true;
             cancelRename();
         }
     }
@@ -124,7 +156,8 @@
                             <input
                                     type="text"
                                     bind:value={editTitle}
-                                    onblur={() => saveRename(map.id)}
+                                    use:focusRenameInput
+                                    onblur={() => handleRenameBlur(map.id)}
                                     onkeydown={(event) => handleRenameKeydown(event, map.id)}
                             />
                         {:else}

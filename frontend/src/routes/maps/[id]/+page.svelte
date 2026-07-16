@@ -7,10 +7,11 @@
     import {getGraph, saveGraph} from '$lib/api/graph';
     import {getMap} from '$lib/api/maps';
     import MindMapCanvas from '$lib/components/mindmap/MindMapCanvas.svelte';
+    import ColorPalette from '$lib/components/mindmap/ColorPalette.svelte';
     import {createHistory} from '$lib/stores/history';
     import {debounce} from '$lib/utils/debounce';
     import type {Edge, Node} from '@xyflow/svelte';
-    import type {GraphData, MapRead} from '$lib/types/map';
+    import type {GraphData, MapRead, NodeData} from '$lib/types/map';
 
     type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
 
@@ -24,6 +25,17 @@
     let newNodeOffset = $state(0);
     let canUndo = $state(false);
     let canRedo = $state(false);
+    let selectedNodeId = $state<string | null>(null);
+
+    const selectedNodeColor = $derived.by(() => {
+        if (!selectedNodeId) {
+            return undefined;
+        }
+
+        const node = nodes.find((item) => item.id === selectedNodeId);
+        const color = node?.data?.color;
+        return typeof color === 'string' ? color : undefined;
+    });
 
     const history = createHistory(50);
 
@@ -105,18 +117,58 @@
 
     function toGraphData(): GraphData {
         return {
-            nodes: nodes.map((node) => ({
-                id: node.id,
-                type: 'mindmap',
-                position: node.position,
-                data: {label: String(node.data?.label ?? 'New node')},
-            })),
+            nodes: nodes.map((node) => {
+                const data: GraphData['nodes'][number]['data'] = {
+                    label: String(node.data?.label ?? 'New node'),
+                };
+                const color = node.data?.color;
+                if (typeof color === 'string' && color.length > 0) {
+                    data.color = color;
+                }
+
+                return {
+                    id: node.id,
+                    type: 'mindmap',
+                    position: node.position,
+                    data,
+                };
+            }),
             edges: edges.map((edge) => ({
                 id: edge.id,
                 source: edge.source,
                 target: edge.target,
             })),
         };
+    }
+
+    function handleSelectionChange(selectedNodes: Node[]) {
+        selectedNodeId = selectedNodes.length === 1 ? selectedNodes[0].id : null;
+    }
+
+    function setNodeColor(color: string | undefined) {
+        if (!selectedNodeId) {
+            return;
+        }
+
+        recordChange();
+        nodes = nodes.map((node) => {
+            if (node.id !== selectedNodeId) {
+                return node;
+            }
+
+            const nextData: NodeData = {
+                ...node.data,
+                label: String(node.data?.label ?? 'New node'),
+            };
+            if (color) {
+                nextData.color = color;
+            } else {
+                delete nextData.color;
+            }
+
+            return {...node, data: nextData};
+        });
+        markDirty();
     }
 
     async function loadEditor(id: string) {
@@ -126,6 +178,7 @@
         saveStatus = 'saved';
         cancelPendingSave();
         history.reset();
+        selectedNodeId = null;
         syncHistoryState();
 
         try {
@@ -219,6 +272,9 @@
             <button type="button" disabled={!canUndo} onclick={handleUndo}>Undo</button>
             <button type="button" disabled={!canRedo} onclick={handleRedo}>Redo</button>
             <button type="button" onclick={addNode}>+ Node</button>
+            {#if selectedNodeId}
+                <ColorPalette value={selectedNodeColor} onChange={setNodeColor}/>
+            {/if}
             <button type="button" disabled={!isDirty} onclick={() => persistGraph()}>Save</button>
 
             {#if saveStatus === 'saved'}
@@ -245,6 +301,7 @@
                     onbegindrag={beginDrag}
                     onenddrag={endDrag}
                     ondirty={markDirty}
+                    onselectionchange={handleSelectionChange}
             />
         </div>
     {/if}

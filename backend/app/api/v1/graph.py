@@ -11,7 +11,7 @@ from app.services import graph_service
 router = APIRouter(tags=["graph"])
 
 
-@router.get("/maps/{map_id}/graph", response_model=GraphData)
+@router.get("/maps/{map_id}/graph", response_model=GraphData, response_model_exclude_none=True)
 async def get_map_graph(
         map_id: UUID,
         db: Annotated[AsyncSession, Depends(get_db)],
@@ -22,7 +22,7 @@ async def get_map_graph(
     return graph
 
 
-@router.put("/maps/{map_id}/graph", response_model=GraphData)
+@router.put("/maps/{map_id}/graph", response_model=GraphData, response_model_exclude_none=True)
 async def save_map_graph(
         map_id: UUID,
         graph: GraphData,

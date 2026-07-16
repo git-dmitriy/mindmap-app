@@ -8,6 +8,7 @@ class Position(BaseModel):
 
 class NodeData(BaseModel):
     label: str
+    color: str | None = None
 
 
 class FlowNode(BaseModel):

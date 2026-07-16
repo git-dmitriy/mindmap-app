@@ -19,7 +19,7 @@ async def save_graph(db: AsyncSession, map_id: UUID, graph: GraphData) -> GraphD
     if mindmap is None:
         return None
 
-    mindmap.graph_data = graph.model_dump()
+    mindmap.graph_data = graph.model_dump(exclude_none=True)
     mindmap.updated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(mindmap)

@@ -18,6 +18,7 @@
         onbegindrag?: () => void;
         onenddrag?: () => void;
         ondirty?: () => void;
+        onselectionchange?: (selectedNodes: Node[]) => void;
     };
 
     let {
@@ -27,6 +28,7 @@
         onbegindrag,
         onenddrag,
         ondirty,
+        onselectionchange,
     }: Props = $props();
 
     const nodeTypes = {mindmap: MindMapNode};
@@ -57,6 +59,10 @@
         onrecord?.();
         return true;
     }
+
+    function handleSelectionChange({nodes: selectedNodes}: { nodes: Node[]; edges: Edge[] }) {
+        onselectionchange?.(selectedNodes);
+    }
 </script>
 
 <div class="canvas">
@@ -71,6 +77,7 @@
             onconnect={handleConnect}
             onbeforedelete={handleBeforeDelete}
             onnodedragstart={onbegindrag}
+            onselectionchange={handleSelectionChange}
             onnodedragstop={() => {
         onenddrag?.();
         markDirty();

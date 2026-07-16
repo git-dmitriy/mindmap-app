@@ -39,7 +39,7 @@
     }
 </script>
 
-<div class="mindmap-node">
+<div class="mindmap-node" style:background={typeof data.color === 'string' ? data.color : '#fff'}>
     <Handle type="target" position={Position.Top}/>
     {#if editing}
         <input
@@ -63,7 +63,6 @@
         padding: 0.5rem 0.75rem;
         border: 1px solid #bbb;
         border-radius: 6px;
-        background: #fff;
         text-align: center;
     }
 

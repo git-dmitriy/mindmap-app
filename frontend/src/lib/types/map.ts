@@ -5,6 +5,7 @@ export interface Position {
 
 export interface NodeData extends Record<string, unknown> {
     label: string;
+    color?: string;
 }
 
 export interface FlowNode {
