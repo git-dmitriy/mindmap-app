@@ -10,6 +10,7 @@
     import ColorPalette from '$lib/components/mindmap/ColorPalette.svelte';
     import {createHistory} from '$lib/stores/history';
     import {debounce} from '$lib/utils/debounce';
+    import {downloadJson, downloadPng, safeFilename} from '$lib/utils/export';
     import type {Edge, Node} from '@xyflow/svelte';
     import type {GraphData, MapRead, NodeData} from '$lib/types/map';
 
@@ -26,6 +27,7 @@
     let canUndo = $state(false);
     let canRedo = $state(false);
     let selectedNodeId = $state<string | null>(null);
+    let canvasShell = $state<HTMLDivElement | null>(null);
 
     const selectedNodeColor = $derived.by(() => {
         if (!selectedNodeId) {
@@ -235,6 +237,22 @@
         markDirty();
     }
 
+    function exportJson() {
+        if (!map) {
+            return;
+        }
+
+        downloadJson(safeFilename(map.title, 'json'), toGraphData());
+    }
+
+    async function exportPng() {
+        if (!map || !canvasShell) {
+            return;
+        }
+
+        await downloadPng(canvasShell, safeFilename(map.title, 'png'));
+    }
+
     beforeNavigate((nav) => {
         if (isDirty && !confirm('You have unsaved changes. Leave anyway?')) {
             nav.cancel();
@@ -275,6 +293,8 @@
             {#if selectedNodeId}
                 <ColorPalette value={selectedNodeColor} onChange={setNodeColor}/>
             {/if}
+            <button type="button" onclick={exportJson}>Export JSON</button>
+            <button type="button" onclick={() => void exportPng()}>Export PNG</button>
             <button type="button" disabled={!isDirty} onclick={() => persistGraph()}>Save</button>
 
             {#if saveStatus === 'saved'}
@@ -293,7 +313,7 @@
             <p class="muted">No nodes yet. Use + Node to add one.</p>
         {/if}
 
-        <div class="canvas-shell">
+        <div class="canvas-shell" bind:this={canvasShell}>
             <MindMapCanvas
                     bind:nodes
                     bind:edges
