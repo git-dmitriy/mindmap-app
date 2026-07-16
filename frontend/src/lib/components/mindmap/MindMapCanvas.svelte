@@ -14,14 +14,25 @@
     type Props = {
         nodes: Node[];
         edges: Edge[];
+        onrecord?: () => void;
+        onbegindrag?: () => void;
+        onenddrag?: () => void;
         ondirty?: () => void;
     };
 
-    let {nodes = $bindable(), edges = $bindable(), ondirty}: Props = $props();
+    let {
+        nodes = $bindable(),
+        edges = $bindable(),
+        onrecord,
+        onbegindrag,
+        onenddrag,
+        ondirty,
+    }: Props = $props();
 
     const nodeTypes = {mindmap: MindMapNode};
 
     setContext('mindmap-editor', {
+        recordChange: () => onrecord?.(),
         markDirty: () => ondirty?.(),
     });
 
@@ -30,6 +41,7 @@
     }
 
     function handleConnect(connection: Connection) {
+        onrecord?.();
         edges = [
             ...edges,
             {
@@ -39,6 +51,11 @@
             },
         ];
         markDirty();
+    }
+
+    async function handleBeforeDelete() {
+        onrecord?.();
+        return true;
     }
 </script>
 
@@ -52,8 +69,12 @@
             nodesConnectable={true}
             elementsSelectable={true}
             onconnect={handleConnect}
-            onnodedragstop={markDirty}
-            ondelete={markDirty}
+            onbeforedelete={handleBeforeDelete}
+            onnodedragstart={onbegindrag}
+            onnodedragstop={() => {
+        onenddrag?.();
+        markDirty();
+      }}
     >
         <Background/>
         <Controls/>

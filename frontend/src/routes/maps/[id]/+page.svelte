@@ -7,6 +7,7 @@
     import {getGraph, saveGraph} from '$lib/api/graph';
     import {getMap} from '$lib/api/maps';
     import MindMapCanvas from '$lib/components/mindmap/MindMapCanvas.svelte';
+    import {createHistory} from '$lib/stores/history';
     import {debounce} from '$lib/utils/debounce';
     import type {Edge, Node} from '@xyflow/svelte';
     import type {GraphData, MapRead} from '$lib/types/map';
@@ -14,17 +15,93 @@
     type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
 
     let map = $state<MapRead | null>(null);
-    let nodes = $state<Node[]>([]);
-    let edges = $state<Edge[]>([]);
+    let nodes = $state.raw<Node[]>([]);
+    let edges = $state.raw<Edge[]>([]);
     let loading = $state(true);
     let error = $state('');
     let isDirty = $state(false);
     let saveStatus = $state<SaveStatus>('saved');
     let newNodeOffset = $state(0);
+    let canUndo = $state(false);
+    let canRedo = $state(false);
+
+    const history = createHistory(50);
 
     const scheduleSave = debounce(() => {
         void persistGraph();
     }, 500);
+
+    function syncHistoryState() {
+        canUndo = history.canUndo();
+        canRedo = history.canRedo();
+    }
+
+    function recordChange() {
+        history.record(nodes, edges);
+        syncHistoryState();
+    }
+
+    function beginDrag() {
+        history.beginDrag(nodes, edges);
+        syncHistoryState();
+    }
+
+    function endDrag() {
+        history.endDrag();
+    }
+
+    function applySnapshot(snapshot: { nodes: Node[]; edges: Edge[] }) {
+        nodes = JSON.parse(JSON.stringify(snapshot.nodes)) as Node[];
+        edges = JSON.parse(JSON.stringify(snapshot.edges)) as Edge[];
+    }
+
+    function cancelPendingSave() {
+        scheduleSave.cancel();
+    }
+
+    function handleUndo() {
+        cancelPendingSave();
+        const snapshot = history.undo({nodes, edges});
+        if (!snapshot) {
+            return;
+        }
+
+        applySnapshot(snapshot);
+        isDirty = true;
+        saveStatus = 'unsaved';
+        syncHistoryState();
+    }
+
+    function handleRedo() {
+        cancelPendingSave();
+        const snapshot = history.redo({nodes, edges});
+        if (!snapshot) {
+            return;
+        }
+
+        applySnapshot(snapshot);
+        isDirty = true;
+        saveStatus = 'unsaved';
+        syncHistoryState();
+    }
+
+    function handleEditorKeydown(event: KeyboardEvent) {
+        if (event.target instanceof HTMLInputElement) {
+            return;
+        }
+
+        const mod = event.metaKey || event.ctrlKey;
+        if (!mod || event.key.toLowerCase() !== 'z') {
+            return;
+        }
+
+        event.preventDefault();
+        if (event.shiftKey) {
+            handleRedo();
+        } else {
+            handleUndo();
+        }
+    }
 
     function toGraphData(): GraphData {
         return {
@@ -47,6 +124,9 @@
         error = '';
         isDirty = false;
         saveStatus = 'saved';
+        cancelPendingSave();
+        history.reset();
+        syncHistoryState();
 
         try {
             const [mapData, graph] = await Promise.all([getMap(id), getGraph(id)]);
@@ -88,6 +168,7 @@
     }
 
     function addNode() {
+        recordChange();
         newNodeOffset += 40;
         nodes = [
             ...nodes,
@@ -115,6 +196,8 @@
     });
 </script>
 
+<svelte:window onkeydown={handleEditorKeydown}/>
+
 <main class="editor-page">
     {#if loading}
         <p class="muted">Loading...</p>
@@ -133,6 +216,8 @@
         <div class="toolbar">
             <a href={resolve('/')}>← Back</a>
             <h2>{map.title}</h2>
+            <button type="button" disabled={!canUndo} onclick={handleUndo}>Undo</button>
+            <button type="button" disabled={!canRedo} onclick={handleRedo}>Redo</button>
             <button type="button" onclick={addNode}>+ Node</button>
             <button type="button" disabled={!isDirty} onclick={() => persistGraph()}>Save</button>
 
@@ -153,7 +238,14 @@
         {/if}
 
         <div class="canvas-shell">
-            <MindMapCanvas bind:nodes bind:edges ondirty={markDirty}/>
+            <MindMapCanvas
+                    bind:nodes
+                    bind:edges
+                    onrecord={recordChange}
+                    onbegindrag={beginDrag}
+                    onenddrag={endDrag}
+                    ondirty={markDirty}
+            />
         </div>
     {/if}
 </main>

@@ -5,7 +5,7 @@
     let {id, data}: NodeProps = $props();
 
     const {updateNodeData} = useSvelteFlow();
-    const editor = getContext<{ markDirty: () => void }>('mindmap-editor');
+    const editor = getContext<{ recordChange: () => void; markDirty: () => void }>('mindmap-editor');
 
     let editing = $state(false);
     let draft = $state('');
@@ -17,6 +17,7 @@
 
     function saveLabel() {
         const label = draft.trim() || 'New node';
+        editor?.recordChange();
         updateNodeData(id, {label});
         editing = false;
         editor?.markDirty();
