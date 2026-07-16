@@ -3,12 +3,16 @@
     import {resolve} from '$app/paths';
     import {onMount} from 'svelte';
     import {ApiError} from '$lib/api/client';
-    import {createMap, deleteMap, listMaps} from '$lib/api/maps';
+    import {createMap, deleteMap, listMaps, updateMap} from '$lib/api/maps';
+    import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
     import type {MapListItem} from '$lib/types/map';
 
     let maps = $state<MapListItem[]>([]);
     let loading = $state(true);
     let error = $state('');
+    let editingId = $state<string | null>(null);
+    let editTitle = $state('');
+    let pendingDelete = $state<{ id: string; title: string } | null>(null);
 
     async function loadMaps() {
         loading = true;
@@ -34,23 +38,65 @@
         }
     }
 
-    async function handleDelete(id: string, title: string) {
-        if (!confirm(`Delete "${title}"?`)) {
+    function startRename(map: MapListItem) {
+        editingId = map.id;
+        editTitle = map.title;
+    }
+
+    function cancelRename() {
+        editingId = null;
+        editTitle = '';
+    }
+
+    async function saveRename(id: string) {
+        const title = editTitle.trim() || 'Untitled';
+        error = '';
+
+        try {
+            const updated = await updateMap(id, title);
+            maps = maps.map((map) => (map.id === id ? {...map, ...updated} : map));
+            cancelRename();
+        } catch (err) {
+            error = err instanceof ApiError ? err.message : 'Failed to rename map';
+        }
+    }
+
+    function handleRenameKeydown(event: KeyboardEvent, id: string) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            void saveRename(id);
+        }
+        if (event.key === 'Escape') {
+            cancelRename();
+        }
+    }
+
+    function requestDelete(map: MapListItem) {
+        pendingDelete = {id: map.id, title: map.title};
+    }
+
+    async function confirmDelete() {
+        if (!pendingDelete) {
             return;
         }
 
+        const {id} = pendingDelete;
+        pendingDelete = null;
         error = '';
 
         try {
             await deleteMap(id);
             maps = maps.filter((map) => map.id !== id);
+            if (editingId === id) {
+                cancelRename();
+            }
         } catch (err) {
             error = err instanceof ApiError ? err.message : 'Failed to delete map';
         }
     }
 
-    function formatDate(value: string) {
-        return new Date(value).toLocaleString();
+    function formatEditedAt(value: string) {
+        return `Last edited ${new Date(value).toLocaleString()}`;
     }
 
     onMount(loadMaps);
@@ -73,13 +119,78 @@
         <ul class="map-list">
             {#each maps as map (map.id)}
                 <li class="map-item">
-                    <div>
-                        <a href={resolve('/maps/[id]', { id: map.id })}>{map.title}</a>
-                        <div class="muted">{formatDate(map.updated_at)}</div>
+                    <div class="map-info">
+                        {#if editingId === map.id}
+                            <input
+                                    type="text"
+                                    bind:value={editTitle}
+                                    onblur={() => saveRename(map.id)}
+                                    onkeydown={(event) => handleRenameKeydown(event, map.id)}
+                            />
+                        {:else}
+                            <div class="map-title-row">
+                                <a href={resolve('/maps/[id]', { id: map.id })}>{map.title}</a>
+                                <button type="button" class="linkish" onclick={() => startRename(map)}>
+                                    Rename
+                                </button>
+                            </div>
+                        {/if}
+                        <div class="muted">{formatEditedAt(map.updated_at)}</div>
                     </div>
-                    <button type="button" onclick={() => handleDelete(map.id, map.title)}>Delete</button>
+                    <button type="button" onclick={() => requestDelete(map)}>Delete</button>
                 </li>
             {/each}
         </ul>
     {/if}
 </main>
+
+<ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete map"
+        message={pendingDelete ? `Delete "${pendingDelete.title}"? This cannot be undone.` : ''}
+        onConfirm={confirmDelete}
+        onCancel={() => (pendingDelete = null)}
+/>
+
+<style>
+    .map-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .map-title-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .map-title-row a {
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .map-title-row a:hover {
+        text-decoration: underline;
+    }
+
+    .linkish {
+        padding: 0;
+        border: none;
+        background: none;
+        color: #666;
+        font-size: 0.875rem;
+    }
+
+    .linkish:hover {
+        color: #1a1a1a;
+        text-decoration: underline;
+    }
+
+    .map-info input {
+        width: 100%;
+        max-width: 20rem;
+        padding: 0.25rem 0.5rem;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+</style>

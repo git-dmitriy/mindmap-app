@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +20,7 @@ async def save_graph(db: AsyncSession, map_id: UUID, graph: GraphData) -> GraphD
         return None
 
     mindmap.graph_data = graph.model_dump()
+    mindmap.updated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(mindmap)
     return GraphData.model_validate(mindmap.graph_data)

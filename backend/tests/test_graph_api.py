@@ -104,6 +104,19 @@ async def test_save_duplicate_node_ids(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_save_graph_updates_map_timestamp(client: AsyncClient) -> None:
+    map_id = await create_map(client)
+    before = await client.get(f"/api/v1/maps/{map_id}")
+    before_updated = before.json()["updated_at"]
+
+    response = await client.put(f"/api/v1/maps/{map_id}/graph", json=SAMPLE_GRAPH)
+    after = await client.get(f"/api/v1/maps/{map_id}")
+
+    assert response.status_code == 200
+    assert after.json()["updated_at"] >= before_updated
+
+
+@pytest.mark.asyncio
 async def test_get_graph_map_not_found(client: AsyncClient) -> None:
     response = await client.get(f"/api/v1/maps/{uuid4()}/graph")
 
