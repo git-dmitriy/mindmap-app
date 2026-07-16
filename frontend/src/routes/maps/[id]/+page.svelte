@@ -8,6 +8,7 @@
     import {getMap} from '$lib/api/maps';
     import MindMapCanvas from '$lib/components/mindmap/MindMapCanvas.svelte';
     import ColorPalette from '$lib/components/mindmap/ColorPalette.svelte';
+    import SearchNodes from '$lib/components/mindmap/SearchNodes.svelte';
     import {createHistory} from '$lib/stores/history';
     import {debounce} from '$lib/utils/debounce';
     import {downloadJson, downloadPng, safeFilename} from '$lib/utils/export';
@@ -28,6 +29,22 @@
     let canRedo = $state(false);
     let selectedNodeId = $state<string | null>(null);
     let canvasShell = $state<HTMLDivElement | null>(null);
+    let searchQuery = $state('');
+    let searchIndex = $state(0);
+    let flowApi = $state<{ fitViewToNode: (id: string) => Promise<boolean> } | null>(null);
+
+    const searchMatches = $derived.by(() => {
+        const query = searchQuery.trim().toLowerCase();
+        if (!query) {
+            return [];
+        }
+
+        return nodes
+            .filter((node) => String(node.data?.label ?? '').toLowerCase().includes(query))
+            .map((node) => node.id);
+    });
+
+    const searchActiveId = $derived(searchMatches[searchIndex] ?? null);
 
     const selectedNodeColor = $derived.by(() => {
         if (!selectedNodeId) {
@@ -147,6 +164,41 @@
         selectedNodeId = selectedNodes.length === 1 ? selectedNodes[0].id : null;
     }
 
+    function focusSearchMatch(index: number) {
+        if (searchMatches.length === 0) {
+            return;
+        }
+
+        const nextIndex = ((index % searchMatches.length) + searchMatches.length) % searchMatches.length;
+        searchIndex = nextIndex;
+        const activeId = searchMatches[nextIndex];
+        void flowApi?.fitViewToNode(activeId);
+    }
+
+    function handleSearchQueryChange(value: string) {
+        searchQuery = value;
+        searchIndex = 0;
+
+        if (!value.trim()) {
+            return;
+        }
+
+        focusSearchMatch(0);
+    }
+
+    function handleSearchNext() {
+        if (searchMatches.length === 0) {
+            return;
+        }
+
+        focusSearchMatch(searchIndex + 1);
+    }
+
+    function resetSearch() {
+        searchQuery = '';
+        searchIndex = 0;
+    }
+
     function setNodeColor(color: string | undefined) {
         if (!selectedNodeId) {
             return;
@@ -181,6 +233,7 @@
         cancelPendingSave();
         history.reset();
         selectedNodeId = null;
+        resetSearch();
         syncHistoryState();
 
         try {
@@ -293,6 +346,13 @@
             {#if selectedNodeId}
                 <ColorPalette value={selectedNodeColor} onChange={setNodeColor}/>
             {/if}
+            <SearchNodes
+                    value={searchQuery}
+                    matchCount={searchMatches.length}
+                    matchIndex={searchIndex}
+                    onValueChange={handleSearchQueryChange}
+                    onNext={handleSearchNext}
+            />
             <button type="button" onclick={exportJson}>Export JSON</button>
             <button type="button" onclick={() => void exportPng()}>Export PNG</button>
             <button type="button" disabled={!isDirty} onclick={() => persistGraph()}>Save</button>
@@ -317,6 +377,10 @@
             <MindMapCanvas
                     bind:nodes
                     bind:edges
+                    {searchQuery}
+                    searchMatchIds={searchMatches}
+                    {searchActiveId}
+                    onflowready={(api) => (flowApi = api)}
                     onrecord={recordChange}
                     onbegindrag={beginDrag}
                     onenddrag={endDrag}

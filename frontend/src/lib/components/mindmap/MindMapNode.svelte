@@ -6,6 +6,14 @@
 
     const {updateNodeData} = useSvelteFlow();
     const editor = getContext<{ recordChange: () => void; markDirty: () => void }>('mindmap-editor');
+    const search = getContext<{
+        query: string;
+        matchIds: string[];
+        activeId: string | null;
+    }>('mindmap-search');
+
+    const isSearchMatch = $derived(search.matchIds.includes(id));
+    const isSearchActive = $derived(search.activeId === id);
 
     let editing = $state(false);
     let draft = $state('');
@@ -39,7 +47,12 @@
     }
 </script>
 
-<div class="mindmap-node" style:background={typeof data.color === 'string' ? data.color : '#fff'}>
+<div
+        class="mindmap-node"
+        class:search-match={isSearchMatch}
+        class:search-active={isSearchActive}
+        style:background={typeof data.color === 'string' ? data.color : '#fff'}
+>
     <Handle type="target" position={Position.Top}/>
     {#if editing}
         <input
@@ -80,5 +93,16 @@
         border-radius: 4px;
         padding: 0.15rem 0.35rem;
         text-align: center;
+    }
+
+    .search-match {
+        outline: 2px solid #f59e0b;
+        outline-offset: 2px;
+    }
+
+    .search-active {
+        outline: 3px solid #d97706;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
     }
 </style>

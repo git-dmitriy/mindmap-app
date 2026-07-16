@@ -9,11 +9,20 @@
         type Node,
     } from '@xyflow/svelte';
     import '@xyflow/svelte/dist/style.css';
+    import FlowControlsApi from './FlowControlsApi.svelte';
     import MindMapNode from './MindMapNode.svelte';
+
+    type FlowApi = {
+        fitViewToNode: (id: string) => Promise<boolean>;
+    };
 
     type Props = {
         nodes: Node[];
         edges: Edge[];
+        searchQuery?: string;
+        searchMatchIds?: string[];
+        searchActiveId?: string | null;
+        onflowready?: (api: FlowApi) => void;
         onrecord?: () => void;
         onbegindrag?: () => void;
         onenddrag?: () => void;
@@ -24,6 +33,10 @@
     let {
         nodes = $bindable(),
         edges = $bindable(),
+        searchQuery = '',
+        searchMatchIds = [],
+        searchActiveId = null,
+        onflowready,
         onrecord,
         onbegindrag,
         onenddrag,
@@ -33,9 +46,23 @@
 
     const nodeTypes = {mindmap: MindMapNode};
 
+    const search = $state({
+        query: '',
+        matchIds: [] as string[],
+        activeId: null as string | null,
+    });
+
     setContext('mindmap-editor', {
         recordChange: () => onrecord?.(),
         markDirty: () => ondirty?.(),
+    });
+
+    setContext('mindmap-search', search);
+
+    $effect(() => {
+        search.query = searchQuery;
+        search.matchIds = searchMatchIds;
+        search.activeId = searchActiveId;
     });
 
     function markDirty() {
@@ -83,6 +110,7 @@
         markDirty();
       }}
     >
+        <FlowControlsApi onReady={(api) => onflowready?.(api)}/>
         <Background/>
         <Controls/>
     </SvelteFlow>
