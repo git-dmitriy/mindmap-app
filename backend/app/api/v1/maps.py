@@ -4,7 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.deps import current_active_user
 from app.db.session import get_db
+from app.models.user import User
 from app.schemas.map import MapCreate, MapListItem, MapRead, MapUpdate
 from app.services import map_service
 
@@ -12,8 +14,11 @@ router = APIRouter(prefix="/maps", tags=["maps"])
 
 
 @router.get("", response_model=list[MapListItem])
-async def list_maps(db: Annotated[AsyncSession, Depends(get_db)]) -> list[MapListItem]:
-    maps = await map_service.list_maps(db)
+async def list_maps(
+        db: Annotated[AsyncSession, Depends(get_db)],
+        user: Annotated[User, Depends(current_active_user)],
+) -> list[MapListItem]:
+    maps = await map_service.list_maps(db, user.id)
     return [MapListItem.model_validate(item) for item in maps]
 
 
@@ -21,8 +26,9 @@ async def list_maps(db: Annotated[AsyncSession, Depends(get_db)]) -> list[MapLis
 async def create_map(
         body: MapCreate,
         db: Annotated[AsyncSession, Depends(get_db)],
+        user: Annotated[User, Depends(current_active_user)],
 ) -> MapRead:
-    mindmap = await map_service.create_map(db, body.title)
+    mindmap = await map_service.create_map(db, user.id, body.title)
     return MapRead.model_validate(mindmap)
 
 
@@ -30,8 +36,9 @@ async def create_map(
 async def get_map(
         map_id: UUID,
         db: Annotated[AsyncSession, Depends(get_db)],
+        user: Annotated[User, Depends(current_active_user)],
 ) -> MapRead:
-    mindmap = await map_service.get_map(db, map_id)
+    mindmap = await map_service.get_map_for_user(db, map_id, user.id)
     if mindmap is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Map not found")
     return MapRead.model_validate(mindmap)
@@ -42,8 +49,9 @@ async def update_map(
         map_id: UUID,
         body: MapUpdate,
         db: Annotated[AsyncSession, Depends(get_db)],
+        user: Annotated[User, Depends(current_active_user)],
 ) -> MapRead:
-    mindmap = await map_service.update_map(db, map_id, body.title)
+    mindmap = await map_service.update_map(db, map_id, user.id, body.title)
     if mindmap is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Map not found")
     return MapRead.model_validate(mindmap)
@@ -53,7 +61,8 @@ async def update_map(
 async def delete_map(
         map_id: UUID,
         db: Annotated[AsyncSession, Depends(get_db)],
+        user: Annotated[User, Depends(current_active_user)],
 ) -> None:
-    deleted = await map_service.delete_map(db, map_id)
+    deleted = await map_service.delete_map(db, map_id, user.id)
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Map not found")

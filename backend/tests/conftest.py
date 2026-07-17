@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import create_app
+from app.models import map as map_model  # noqa: F401
+from app.models import user as user_model  # noqa: F401
 
 
 @pytest.fixture
@@ -38,3 +40,24 @@ async def client(db_session: AsyncSession) -> AsyncClient:
         yield async_client
 
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def auth_headers(client: AsyncClient) -> dict[str, str]:
+    email = "user@example.com"
+    password = "password123"
+
+    register = await client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": password},
+    )
+    assert register.status_code == 201
+
+    login = await client.post(
+        "/api/v1/auth/jwt/login",
+        data={"username": email, "password": password},
+    )
+    assert login.status_code == 200
+
+    token = login.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}

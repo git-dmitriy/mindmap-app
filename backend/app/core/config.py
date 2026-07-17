@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     api_cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     database_url: str = "postgresql+asyncpg://mindmap:mindmap@localhost:5433/mindmap"
+    jwt_secret: str = "change-me"
+    jwt_lifetime_seconds: int = 3600
 
     @field_validator("api_cors_origins", mode="before")
     @classmethod

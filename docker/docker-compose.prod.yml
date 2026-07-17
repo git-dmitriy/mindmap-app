@@ -8,7 +8,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mindmap -d mindmap"]
+      test: [ "CMD-SHELL", "pg_isready -U mindmap -d mindmap" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -21,6 +21,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://mindmap:mindmap@db:5432/mindmap
       API_CORS_ORIGINS: http://localhost
       APP_ENV: production
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
     command: >
       sh -c "uv run alembic upgrade head &&
       uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"
