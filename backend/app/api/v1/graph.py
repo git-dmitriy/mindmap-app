@@ -9,6 +9,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.graph import GraphData
 from app.services import graph_service, map_service
+from app.ws.connection_manager import graph_ws_manager
 
 router = APIRouter(tags=["graph"])
 
@@ -43,4 +44,12 @@ async def save_map_graph(
     saved = await graph_service.save_graph(db, map_id, graph)
     if saved is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Map not found")
+
+    await graph_ws_manager.broadcast(
+        map_id,
+        {
+            "type": "graph_update",
+            "graph": saved.model_dump(exclude_none=True),
+        },
+    )
     return saved

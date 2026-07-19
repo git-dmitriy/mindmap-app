@@ -5,6 +5,7 @@
     import {onMount} from 'svelte';
     import {ApiError} from '$lib/api/client';
     import {getGraph, saveGraph} from '$lib/api/graph';
+    import {createGraphSocket, type GraphSocket} from '$lib/api/graphSocket';
     import {getMap} from '$lib/api/maps';
     import MindMapCanvas from '$lib/components/mindmap/MindMapCanvas.svelte';
     import ColorPalette from '$lib/components/mindmap/ColorPalette.svelte';
@@ -45,6 +46,9 @@
     });
 
     const searchActiveId = $derived(searchMatches[searchIndex] ?? null);
+    let remoteNotice = $state('');
+    let graphSocket = $state<GraphSocket | null>(null);
+    let isRemoteUpdate = false;
 
     const selectedNodeColor = $derived.by(() => {
         if (!selectedNodeId) {
@@ -61,6 +65,10 @@
     const scheduleSave = debounce(() => {
         void persistGraph();
     }, 500);
+
+    const scheduleLiveUpdate = debounce(() => {
+        graphSocket?.sendUpdate(toGraphData());
+    }, 300);
 
     function syncHistoryState() {
         canUndo = history.canUndo();
@@ -88,6 +96,42 @@
 
     function cancelPendingSave() {
         scheduleSave.cancel();
+        scheduleLiveUpdate.cancel();
+    }
+
+    function disconnectGraphSocket() {
+        graphSocket?.close();
+        graphSocket = null;
+    }
+
+    function connectGraphSocket(mapId: string) {
+        disconnectGraphSocket();
+
+        graphSocket = createGraphSocket(mapId, {
+            onSync: applyRemoteGraph,
+            onUpdate: handleRemoteUpdate,
+        });
+    }
+
+    function applyRemoteGraph(graph: GraphData) {
+        cancelPendingSave();
+        isRemoteUpdate = true;
+        nodes = graph.nodes as Node[];
+        edges = graph.edges as Edge[];
+        isDirty = false;
+        saveStatus = 'saved';
+        remoteNotice = '';
+        history.reset();
+        syncHistoryState();
+        isRemoteUpdate = false;
+    }
+
+    function handleRemoteUpdate(graph: GraphData) {
+        if (isDirty) {
+            remoteNotice = 'Map updated by another session';
+        }
+
+        applyRemoteGraph(graph);
     }
 
     function handleUndo() {
@@ -231,8 +275,10 @@
         isDirty = false;
         saveStatus = 'saved';
         cancelPendingSave();
+        disconnectGraphSocket();
         history.reset();
         selectedNodeId = null;
+        remoteNotice = '';
         resetSearch();
         syncHistoryState();
 
@@ -241,6 +287,7 @@
             map = mapData;
             nodes = graph.nodes;
             edges = graph.edges;
+            connectGraphSocket(id);
         } catch (err) {
             map = null;
             nodes = [];
@@ -270,9 +317,14 @@
     }
 
     function markDirty() {
+        if (isRemoteUpdate) {
+            return;
+        }
+
         isDirty = true;
         saveStatus = 'unsaved';
         scheduleSave();
+        scheduleLiveUpdate();
     }
 
     function addNode() {
@@ -317,6 +369,11 @@
         if (id) {
             loadEditor(id);
         }
+
+        return () => {
+            cancelPendingSave();
+            disconnectGraphSocket();
+        };
     });
 </script>
 
@@ -367,6 +424,10 @@
             {:else if isDirty}
                 <span class="muted">Unsaved changes</span>
             {/if}
+
+            {#if remoteNotice}
+                <span class="remote-notice">{remoteNotice}</span>
+            {/if}
         </div>
 
         {#if nodes.length === 0}
@@ -413,6 +474,10 @@
 
     .saved {
         color: #1a7f37;
+    }
+
+    .remote-notice {
+        color: #9a6700;
     }
 
     .canvas-shell {

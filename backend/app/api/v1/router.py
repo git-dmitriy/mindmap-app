@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import graph, health, maps
+from app.api.ws import graph as ws_graph
 from app.auth.backend import auth_backend
 from app.auth.deps import fastapi_users
 from app.auth.schemas import UserCreate, UserRead
@@ -19,3 +20,4 @@ router.include_router(
 )
 router.include_router(maps.router)
 router.include_router(graph.router)
+router.include_router(ws_graph.router)
