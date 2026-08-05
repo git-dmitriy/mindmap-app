@@ -1,0 +1,22 @@
+.editor-page {
+    max-width: none;
+    padding: 1.5rem;
+}
+
+.editor-page .toolbar h2 {
+    margin: 0;
+    margin-right: auto;
+    font-size: 1.25rem;
+}
+
+.editor-page .saved {
+    color: #1a7f37;
+}
+
+.editor-page .canvas-shell {
+    height: 70vh;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+}
