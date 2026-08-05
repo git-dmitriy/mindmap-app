@@ -13,6 +13,10 @@
     color: #1a7f37;
 }
 
+.editor-page .remote-notice {
+    color: #9a6700;
+}
+
 .editor-page .canvas-shell {
     height: 70vh;
     border: 1px solid #ddd;

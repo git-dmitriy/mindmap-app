@@ -1,6 +1,7 @@
 import {type KeyboardEvent, useContext, useState} from 'react';
 import {Handle, Position, useReactFlow, type NodeProps} from '@xyflow/react';
 import {EditorContext} from './editorContext';
+import {SearchContext} from './searchContext';
 import './MindMapNode.css';
 
 type MindMapData = {
@@ -10,6 +11,7 @@ type MindMapData = {
 
 export default function MindMapNode({id, data}: NodeProps) {
     const editor = useContext(EditorContext);
+    const search = useContext(SearchContext);
     const {updateNodeData} = useReactFlow();
     const nodeData = data as MindMapData;
 
@@ -17,6 +19,14 @@ export default function MindMapNode({id, data}: NodeProps) {
     const [draft, setDraft] = useState('');
 
     const background = typeof nodeData.color === 'string' ? nodeData.color : '#fff';
+    const isSearchMatch = search.matchIds.includes(id);
+    const isSearchActive = search.activeId === id;
+
+    const className = [
+        'mindmap-node',
+        isSearchMatch ? 'search-match' : '',
+        isSearchActive ? 'search-active' : '',
+    ].filter(Boolean).join(' ');
 
     function startEdit() {
         setDraft(String(nodeData.label ?? ''));
@@ -47,7 +57,7 @@ export default function MindMapNode({id, data}: NodeProps) {
     }
 
     return (
-        <div className="mindmap-node" style={{background}}>
+        <div className={className} style={{background}}>
             <Handle type="target" position={Position.Top}/>
             {editing ? (
                 <input

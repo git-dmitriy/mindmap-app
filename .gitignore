@@ -12,9 +12,16 @@ build/
 
 # Node / Frontend
 node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+npm-debug.log*
+yarn-error.log*
 .svelte-kit/
 frontend/build/
 frontend/dist/
+frontend/.vite/
+coverage/
+*.tsbuildinfo
 
 # Generated
 openapi.json

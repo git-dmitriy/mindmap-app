@@ -1,0 +1,18 @@
+.search {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.search input {
+    width: 10rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.search .count {
+    font-size: 0.875rem;
+    color: #666;
+    min-width: 2.5rem;
+}

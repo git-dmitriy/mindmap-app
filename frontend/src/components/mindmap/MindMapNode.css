@@ -21,3 +21,14 @@
     padding: 0.15rem 0.35rem;
     text-align: center;
 }
+
+.mindmap-node.search-match {
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+}
+
+.mindmap-node.search-active {
+    outline: 3px solid #d97706;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
+}
