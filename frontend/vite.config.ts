@@ -13,4 +13,8 @@ export default defineConfig({
             '$lib': path.resolve(rootDir, 'src/lib'),
         },
     },
+    server: {
+        host: true,
+        port: 5173,
+    },
 });

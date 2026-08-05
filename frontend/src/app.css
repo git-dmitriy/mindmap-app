@@ -47,6 +47,17 @@ header h1 {
     max-width: 720px;
     margin: 0 auto;
     padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.logout {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: #fff;
 }
 
 .error {
