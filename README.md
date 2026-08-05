@@ -2,6 +2,17 @@
 
 Mindmap editor with a FastAPI backend and SvelteKit + Svelte Flow frontend.
 
+## License
+
+Copyright © 2026 Dmitriy Shalberkin. All rights reserved.
+
+This project is **not open source**. It is licensed under the
+[PolyForm Noncommercial License 1.0.0](./LICENSE). You may view and use the
+code for noncommercial purposes (learning, portfolio review, personal projects).
+**Commercial use is prohibited** without prior written permission.
+
+For commercial licensing: [dmitriy.shalberkin@gmail.com](mailto:dmitriy.shalberkin@gmail.com)
+
 ## Requirements
 
 - [Docker](https://docs.docker.com/get-docker/) and Docker Compose

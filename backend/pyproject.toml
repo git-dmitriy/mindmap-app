@@ -3,6 +3,7 @@ name = "mindmap-backend"
 version = "0.1.0"
 description = "Mindmap API backend"
 readme = "README.md"
+license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
