@@ -12,9 +12,10 @@ prod: ## Start production-like environment
 test: ## Run backend tests
 	cd backend && uv run pytest
 
-check: ## Run backend tests and frontend typecheck
+check: ## Run backend tests and frontend checks
 	cd backend && uv run pytest
 	cd frontend && npm exec pnpm -- run check
+	cd frontend && npm exec pnpm -- run build
 
 lint: ## Run linters
 	cd backend && uv run ruff check .
