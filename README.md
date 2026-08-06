@@ -1,6 +1,6 @@
 # Mindmap App
 
-Mindmap editor with a FastAPI backend and SvelteKit + Svelte Flow frontend.
+Mindmap editor with a FastAPI backend and React + Vite + React Flow frontend.
 
 ## License
 
@@ -46,7 +46,7 @@ make prod
 
 ```bash
 make dev      # db + api + web with hot reload
-make prod     # production compose on port 80
+make prod     # production-like compose on port 80
 make migrate  # run alembic in the api container
 make test     # backend tests
 make check    # backend tests + frontend typecheck
@@ -75,3 +75,9 @@ uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 # frontend
 cd frontend && pnpm install && pnpm dev
 ```
+
+## Frontend stack
+
+- React 19, Vite 6, React Router 7
+- `@xyflow/react` for the canvas
+- JWT auth, REST autosave, WebSocket graph sync

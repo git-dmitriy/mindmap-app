@@ -1,0 +1,17 @@
+.git
+.github
+.idea
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.venv
+pgdata
+openapi.json
+
+frontend/node_modules
+frontend/dist
+frontend/.pnpm-store
+frontend/.vite
+frontend/coverage
+
+backend/.venv

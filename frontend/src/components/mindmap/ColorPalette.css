@@ -1,0 +1,19 @@
+.palette {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.palette .swatch {
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    border: 1px solid #bbb;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.palette .swatch.selected {
+    outline: 2px solid #1a1a1a;
+    outline-offset: 1px;
+}

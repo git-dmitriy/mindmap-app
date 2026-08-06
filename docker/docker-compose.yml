@@ -47,6 +47,7 @@ services:
       - "5173:5173"
     environment:
       VITE_API_BASE_URL: http://localhost:8000/api/v1
+      CI: "true"
     command: sh -c "pnpm install && pnpm dev --host"
     depends_on:
       - api

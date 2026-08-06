@@ -1,0 +1,45 @@
+.map-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.map-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.map-title-row a {
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.map-title-row a:hover {
+    text-decoration: underline;
+}
+
+.linkish {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #666;
+    font-size: 0.875rem;
+}
+
+.linkish:hover {
+    color: #1a1a1a;
+    text-decoration: underline;
+}
+
+.map-info input {
+    width: 100%;
+    max-width: 20rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.maps-toolbar h2 {
+    margin: 0;
+    margin-right: auto;
+}

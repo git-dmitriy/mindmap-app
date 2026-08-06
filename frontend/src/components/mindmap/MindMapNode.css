@@ -1,0 +1,34 @@
+.mindmap-node {
+    min-width: 120px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #bbb;
+    border-radius: 6px;
+    text-align: center;
+}
+
+.mindmap-node .label {
+    border: none;
+    background: transparent;
+    padding: 0;
+    width: 100%;
+    cursor: text;
+}
+
+.mindmap-node input {
+    width: 100%;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 0.15rem 0.35rem;
+    text-align: center;
+}
+
+.mindmap-node.search-match {
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+}
+
+.mindmap-node.search-active {
+    outline: 3px solid #d97706;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
+}
